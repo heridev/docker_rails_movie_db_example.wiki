@@ -21,6 +21,16 @@ with
 docker ps
 ```
 
+### Generate the image
+```
+docker build -f direct.Dockerfile .
+```
+
+### clear/purge images
+```
+docker images purge
+```
+
 we can see our container running.
 
 ### Port and volume mapping - postgresql
