@@ -100,3 +100,44 @@ As we run previously the postgres docker machine service and running now we can 
 ```
 docker run -d --name moviedb_web_1 --env-file=.env.prod --link postgres:postgres -p 4000:4000 moviedb bin/web
 ```
+
+### Elastic search
+
+First thing is to search for the docker documentation in docker hub and it is this one
+https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
+
+after that we can follow the instruction to run locally our service
+
+### How to to run tasks in our docker image web server
+
+How to access the web server console
+```
+docker exec -it moviedb_web_1 bundle exec rails console
+```
+
+Creating and running migrations
+```
+docker exec -it moviedb_web_1 bundle exec rake db:create
+docker exec -it moviedb_web_1 bundle exec rake db:migrate
+```
+
+### If you want to access the web app just visit
+If you created the webserver following this example.
+
+if you run this:
+```
+docker ps
+```
+
+you should see this:
+```
+moviedb_docker_project → docker ps
+CONTAINER ID        IMAGE               COMMAND                  CREATED             STATUS              PORTS                    NAMES
+0423ea6df2ed        moviedb             "bin/web"                3 days ago          Up 3 days           0.0.0.0:4000->4000/tcp   moviedb_web_1
+```
+
+that means you can access the web server in the port 4000
+
+```
+localhost:4000
+```
