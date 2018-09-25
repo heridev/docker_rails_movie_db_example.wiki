@@ -26,6 +26,11 @@ docker ps
 docker build -f direct.Dockerfile .
 ```
 
+Generate the image with a specific name
+```
+docker build -f direct.Dockerfile -t rails_onedocway .
+```
+
 ### clear/purge images
 ```
 docker images purge
