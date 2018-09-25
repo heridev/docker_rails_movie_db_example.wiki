@@ -122,7 +122,7 @@ docker exec -it moviedb_web_1 bundle exec rake db:migrate
 ```
 
 ### If you want to access the web app just visit
-If you created the webserver following this example.
+If you created the web server following this example.
 
 if you run this:
 ```
@@ -141,3 +141,70 @@ that means you can access the web server in the port 4000
 ```
 localhost:4000
 ```
+
+### Debugging errors for your Rails application within docker container
+
+If you want to see logs for your Rails app you need to ssh to the right web server and show the logs within /log folder in my case I can do that with the following:
+
+ssh to my server which is called `moviedb_web_1` 
+```
+docker exec -it moviedb_web_1 sh
+```
+
+Then I can list all the logs with:
+```
+tail -f log/*.log
+```
+
+And I can see any error happening there, for eg: before seting up ElasticSearch
+```
+I, [2018-09-25T16:27:00.475026 #6]  INFO -- : Started GET "/movies?utf8=%E2%9C%93&q=" for 172.17.0.1 at 2018-09-25 16:27:00 +0000
+I, [2018-09-25T16:27:00.476475 #6]  INFO -- : Processing by MoviesController#index as HTML
+I, [2018-09-25T16:27:00.476549 #6]  INFO -- :   Parameters: {"utf8"=>"✓", "q"=>""}
+D, [2018-09-25T16:27:00.492594 #6] DEBUG -- :   Movie Search (15.2ms) {index: "movies", type: "movie", body: {query: {multi_match: {query: nil, type: "best_fields", fields: ["name^9", "synopsis^8", "year", "language^7", "country", "genres.name", "crews.name^10"], operator: "and"}}, aggs: {crew_aggregation: {nested: {path: "crews"}, aggs: {id_and_name: {terms: {script: "doc['crews.id'].value + '|' + doc['crews.name'].value", size: 15}}}}, genre_aggregation: {nested: {path: "genres"}, aggs: {id_and_name: {terms: {script: "doc['genres.id'].value + '|' + doc['genres.name'].value", size: 15}}}}}, filter: {bool: {must: []}}}}
+I, [2018-09-25T16:27:00.492771 #6]  INFO -- : Completed 500 Internal Server Error in 16ms (ActiveRecord: 0.0ms | Elasticsearch: 15.2ms)
+F, [2018-09-25T16:27:00.493413 #6] FATAL -- :
+Faraday::ConnectionFailed (Failed to open TCP connection to elasticsearch:9200 (getaddrinfo: Name does not resolve)):
+```
+
+it's super simple!!!
+
+
+### Running our redis server
+```
+docker run --name redis -d redis
+```
+
+After that we should have our redis server running `docker ps`
+```
+CONTAINER ID        IMAGE               COMMAND                  CREATED                  STATUS              PORTS                    NAMES
+a4d7e2c202b9        redis               "docker-entrypoint.s…"   Less than a second ago   Up 3 seconds        6379/tcp                 redis
+```
+
+now we need to link the redis server to our main web server, for that reason we need to stop it, remove it and start it again linking this redis server
+
+
+As I didn't make any changes I'm going to restart it:
+```
+docker stop moviedb_web_1
+docker rm moviedb_web_1
+```
+
+Let's create it again:
+```
+docker run -d --name moviedb_web_1 --env-file=.env.prod --link postgres:postgres --link redis:redis -p 4000:4000 moviedb sh bin/web
+```
+
+And also we need to start our worker:
+```
+docker run -d --name moviedb_web_worker_1 --env-file=.env.prod --link postgres:postgres --link redis:redis  moviedb sh bin/worker
+```
+
+yaay it is there:
+```
+CONTAINER ID        IMAGE               COMMAND                  CREATED                  STATUS              PORTS                    NAMES
+150ba1e913ac        moviedb             "sh bin/worker"          Less than a second ago   Up 1 second                                  moviedb_web_worker_1
+```
+
+Everything working just fine at this point
+http://recordit.co/CS3GBGTMw6
